@@ -6,8 +6,8 @@ Run `python week0/tasks/plot.py` and look at the plot. Answer in 2–3 lines eac
 
 1. Your market maker earns the spread on every trade. So why doesn't its PnL only go up?
 
-Your answer:
+Your answer: Even though my market maker earns the spread on every trade, its PnL also depends on market price (changes) and inventory it has. If market price moves against its inventory, its PnL can decrease.
 
 2. Look at the inventory line. What does it do over time, and why could that be dangerous?
 
-Your answer:
+Your answer: The inventory line is fluctuating over time, sometimes positive and sometimes negative. That is dangerous as the market maker holding too much inventory incur huge loss if market price moves in unfavourable direction (explaining inventory accumulation and inventory risk).
