@@ -30,22 +30,23 @@ class Quote:
 
     def __init__(self, bid, ask):
         # TODO: store bid and ask on self
-        raise NotImplementedError("warm-up: write Quote.__init__")
+        self.bid = bid
+        self.ask = ask
 
     def mid(self):
         """Halfway between bid and ask."""
         # TODO
-        raise NotImplementedError("warm-up: write Quote.mid")
+        return (self.bid + self.ask) / 2
 
     def spread(self):
         """ask - bid."""
         # TODO
-        raise NotImplementedError("warm-up: write Quote.spread")
+        return self.ask - self.bid
 
     def is_crossed(self):
         """True if bid >= ask. A real book is never crossed: those orders would have traded!"""
         # TODO
-        raise NotImplementedError("warm-up: write Quote.is_crossed")
+        return self.bid >= self.ask
 
 
 class Order:
@@ -71,11 +72,19 @@ class Order:
     def __init__(self, side, price, qty):
         # TODO: check side and qty, store everything, give this order an id,
         #       and move Order.next_id on by one
-        raise NotImplementedError("warm-up: write Order.__init__")
+        if side not in ("buy", "sell"):
+            raise ValueError("Invalid order side")
+        if qty <= 0:
+            raise ValueError("Quantity should be positive")
+        self.side = side
+        self.price = price
+        self.qty = qty
+        self.id = Order.next_id
+        Order.next_id += 1
 
     def is_buy(self):
         # TODO
-        raise NotImplementedError("warm-up: write Order.is_buy")
+        return self.side == "buy"
 
 
 class Account:
@@ -95,20 +104,27 @@ class Account:
 
     def __init__(self, cash=0.0):
         # TODO: store cash, and start position at 0
-        raise NotImplementedError("warm-up: write Account.__init__")
+        self.cash = cash
+        self.position = 0
 
     def buy(self, price, qty):
         # TODO
-        raise NotImplementedError("warm-up: write Account.buy")
+        if qty <= 0:
+            raise ValueError("Quantity should be positive")
+        self.cash -= price * qty
+        self.position += qty
 
     def sell(self, price, qty):
         # TODO
-        raise NotImplementedError("warm-up: write Account.sell")
+        if qty <= 0:
+            raise ValueError("Quantity should be positive")
+        self.cash += price * qty
+        self.position -= qty
 
     def value(self, mark_price):
         """Cash plus position valued at `mark_price` (we'll use the mid price)."""
         # TODO
-        raise NotImplementedError("warm-up: write Account.value")
+        return self.cash + self.position * mark_price
 
 
 class LimitedAccount(Account):
@@ -129,15 +145,20 @@ class LimitedAccount(Account):
 
     def __init__(self, cash=0.0, limit=10):
         # TODO: call the parent's __init__ with super(), then store limit
-        raise NotImplementedError("warm-up: write LimitedAccount.__init__")
+        super().__init__(cash)
+        self.limit = limit
 
     def buy(self, price, qty):
         # TODO
-        raise NotImplementedError("warm-up: write LimitedAccount.buy")
+        if abs(self.position + qty) > self.limit:
+            raise ValueError("Position limit exceeded")
+        super().buy(price, qty)
 
     def sell(self, price, qty):
         # TODO
-        raise NotImplementedError("warm-up: write LimitedAccount.sell")
+        if abs(self.position - qty) > self.limit:
+            raise ValueError("Position limit exceeded")
+        super().sell(price, qty)
 
 
 # ====================== Part B: pandas ======================
@@ -160,7 +181,9 @@ def trades_to_df(trades):
     Hint: pd.DataFrame(trades, columns=[...]) keeps the columns even when trades is [].
     """
     # TODO
-    raise NotImplementedError("warm-up: write trades_to_df")
+    df = pd.DataFrame(trades, columns = ["price", "qty", "side"])
+    df["value"] = df["price"] * df["qty"]
+    return df
 
 
 def big_trades(df, min_qty):
@@ -169,7 +192,7 @@ def big_trades(df, min_qty):
     Hint: a boolean mask, df[df["qty"] >= ...]
     """
     # TODO
-    raise NotImplementedError("warm-up: write big_trades")
+    return df[df["qty"] >= min_qty]
 
 
 def volume_by_side(df):
@@ -179,7 +202,7 @@ def volume_by_side(df):
     Hint: df.groupby("side")["qty"].sum() gives a Series; .to_dict() turns it into a dict.
     """
     # TODO
-    raise NotImplementedError("warm-up: write volume_by_side")
+    return df.groupby("side")["qty"].sum().to_dict()
 
 
 def vwap(df):
@@ -189,7 +212,9 @@ def vwap(df):
     Example: trades of 2 @ 100 and 1 @ 103  ->  (200 + 103) / 3 = 101.0
     """
     # TODO
-    raise NotImplementedError("warm-up: write vwap")
+    if df.empty:
+        return None
+    return (df["price"] * df["qty"]).sum() / df["qty"].sum()
 
 
 def running_position(df):
@@ -202,4 +227,5 @@ def running_position(df):
     Hint: np.where(df["side"] == "buy", df["qty"], -df["qty"]), then .cumsum()
     """
     # TODO
-    raise NotImplementedError("warm-up: write running_position")
+    m = np.where(df["side"] == "buy", df["qty"], -df["qty"])
+    return pd.Series(m, index=df.index).cumsum()

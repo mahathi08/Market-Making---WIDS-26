@@ -4,25 +4,25 @@ Week 1 quiz: your answers 🧠
 Name:
 
 Part A: multiple choice (write a, b, c or d)
-1.
-2.
-3.
-4.
-5.
-6.
-7.
-8.
-9.
-10.
+1.c
+2.d
+3.a
+4.c
+5.c
+6.b
+7.b
+8.c
+9.a
+10.d
 
 Part B: short answers (3-5 lines each)
 
-1.
+1.Limit orders generally offer better execution prices as traders avoid paying the bid-ask spread in market-orders. But execution is not guaranteed in limit orders.That is there is a trade-off between execution certainity and price improvement. Here Jill's order didnot fill as the market price increased and had to buy at new market price 48.20 instead of initial market price 48.11. If her limit order had filled at ₹48.05, she would have saved money.
 
-2.
+2.Under price-time (FIFO) priority, as earlier orders get priority, placing order as early as possible at desired price. Under pro-rata matching, placing larger order to receive a bigger proportion of incoming trades. Here as larger orders submitted than they actually want, increases risk of unwanted trades and misleads displayed liquidity.
 
-3.
+3.When the market becomes volatile, prices can change rapidly and increases the risk that a trader's standing order becomes outdated. Others may execute against it before the trader can cancel or modify it. To compensate this, liquidity providers move their bids lower and asks higher, widening the bid–ask spread.
 
-4.
+4.Higher trading volume does not necessarily be better, the execution prices and individual trading alos matter. In the single-price auction, only 7 shares trade, all at ₹20.00. Bif and Bob benefit from paying a lower price than in the continuous market. Bea gets only one share instead of three, while Sam, Ben and Stu do not trade. Sue sells all six shares but receives a lower price than she could obtain in the continuous market.
 
-5.
+5.If the market price changes sharply due to new information, the bot should immediately cancel its existing quotes. Otherwise others execute against outdated prices causing adverse selction. If the bot accumulates too much inventory, it should cancel quotes. If it reacts slow, additional trades increases inventory risks leading to losses when prices move unfavourably.
