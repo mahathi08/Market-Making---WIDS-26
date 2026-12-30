@@ -88,33 +88,83 @@ class OrderBook:
 
     def best_bid(self):
         # TODO
-        raise NotImplementedError("write best_bid")
+        if not self.bids:
+            return None
+        return max(self.bids)
 
     def best_ask(self):
         # TODO
-        raise NotImplementedError("write best_ask")
+        if not self.asks:
+            return None
+        return min(self.asks)
 
     def spread(self):
         # TODO
-        raise NotImplementedError("write spread")
+        bid = self.best_bid()
+        ask = self.best_ask()
+        if bid is None or ask is None:
+            return None
+        return ask - bid
 
     def mid(self):
         # TODO
-        raise NotImplementedError("write mid")
+        bid = self.best_bid()
+        ask = self.best_ask()
+        if bid is None or ask is None:
+            return None
+        return (bid + ask) / 2
 
     def depth(self, side, levels=5):
         # TODO
-        raise NotImplementedError("write depth")
+        book_side = self._book_side(side)
+        prices = sorted(book_side, reverse=(side == "buy"))
+        ans = []
+        for p in prices[:levels]:
+            q = book_side[p]
+            tot_qty = sum(ord.qty for ord in q)
+            num_ord = len(q)
+            ans.append((p, tot_qty, num_ord))
+        return ans
 
     # ---------------- 2. matching ----------------
 
     def _crosses(self, order, level_price):
         # TODO
-        raise NotImplementedError("write _crosses")
+        if order.price is None:
+            return True
+        if order.side == "buy":
+            return order.price >= level_price
+        return order.price <= level_price
 
     def _match(self, order):
         # TODO
-        raise NotImplementedError("write _match")
+        if order.side == "buy":
+            ag = self.asks
+        else:
+            ag = self.bids
+        while order.qty > 0 and ag:
+            if order.side == "buy":
+                best_p = min(ag)
+            else:
+                best_p = max(ag)
+            if not self._crosses(order, best_p):
+                break
+            q = ag[best_p]
+            alloc = self.allocate(q, order.qty)
+            for rst, qty in alloc:
+                self._record_trade(order, rst, qty)
+                order.qty -= qty
+                rst.qty -= qty
+            rem = deque()
+            for r in q:
+                if r.qty == 0:
+                    del self.orders[r.id]
+                else:
+                    rem.append(r)
+            if rem:
+                ag[best_p] = rem
+            else:
+                del ag[best_p]
 
     def allocate(self, queue, qty):
         # Nothing to write here: FIFOBook and ProRataBook each have their own allocate.
@@ -124,21 +174,36 @@ class OrderBook:
         if tif != "GTC":   # keep this line until you try the optional IOC/FOK extra
             raise NotImplementedError("optional: IOC and FOK orders")
         # TODO
-        raise NotImplementedError("write add_limit")
+        ord = self._new_order(trader, side, price, qty)
+        self._match(ord)
+        if ord.qty > 0:
+            self._rest(ord)
+        return ord.id
 
     def add_market(self, trader, side, qty):
         # TODO
-        raise NotImplementedError("write add_market")
+        ord = self._new_order(trader, side, None, qty)
+        self._match(ord)
+        return ord.filled()
 
     # ---------------- 4. cancel and the trade log ----------------
 
     def cancel(self, order_id):
         # TODO
-        raise NotImplementedError("write cancel")
-
+        if order_id not in self.orders:
+            return False
+        ord = self.orders[order_id]
+        book_side = self._book_side(ord.side)
+        q = book_side[ord.price]
+        q.remove(ord)
+        if not q:
+            del book_side[ord.price]
+        del self.orders[order_id]
+        return True
+    
     def trades_df(self):
         # TODO
-        raise NotImplementedError("write trades_df")
+        return pd.DataFrame(self.trades, columns=TRADE_COLUMNS)
 
     # ---------------- optional ----------------
 
@@ -152,7 +217,14 @@ class FIFOBook(OrderBook):
 
     def allocate(self, queue, qty):
         # TODO (step 3)
-        raise NotImplementedError("write FIFOBook.allocate")
+        ans=[]
+        for ord in queue:
+            if qty == 0:
+                break
+            done = min(ord.qty, qty)
+            ans.append((ord, done))
+            qty -= done
+        return ans
 
 
 class ProRataBook(OrderBook):
@@ -160,7 +232,20 @@ class ProRataBook(OrderBook):
 
     def allocate(self, queue, qty):
         # TODO (step 5)
-        raise NotImplementedError("write ProRataBook.allocate")
+        orders = list(queue)
+        tot = sum(order.qty for order in orders)
+        qty = min(qty, tot)
+        if tot == 0:
+            return []
+        fills = [qty * order.qty // tot for order in orders]
+        rem = qty - sum(fills)
+        for i in range(len(orders)):
+            if rem == 0:
+                break
+            if fills[i] < orders[i].qty:
+                fills[i] += 1
+                rem -= 1
+        return [(order, fill) for order, fill in zip(orders, fills) if fill > 0]
 
 
 def call_auction(orders):
